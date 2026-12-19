@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Household Dashboard | Distributional Dynamics</title>
+<meta name="description" content="How US households are doing across the distribution: quarterly income, consumption and net worth by group, their joint distribution, and the macro backdrop.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=DM+Mono:wght@400;500&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<script>try { if (localStorage.getItem('dd-theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}</script>
+<style>
+:root {            /* dark is the default; the button in the navigation switches to light */
+  color-scheme: dark;
+  --bg: #0c0e24; --card: #161938; --ink: #ffffff; --ink2: #cfd0ee; --muted: #9a9cc8; --accent: #b3a8fb; --onaccent: #0c0e24;
+  --border: #2e3268; --grid: #252955; --axis: #474b85; --est: rgba(179,168,251,0.09); --amber: #f2c078; --amber-bg: #2b2313;
+  --g1: #7468e8; --g2: #b3a8fb; --g3: #ffffff;
+  --q1: #5148c9; --q2: #7468e8; --q3: #9a8cf5; --q4: #c9bffc; --q5: #ffffff;
+  --c1: #ffffff; --c2: #d95926; --c3: #199e70; --c4: #c98500;
+  --macro: #ff9d5c; --databar: rgba(179,168,251,0.30);
+  --solo: #ffffff; --spark: #ffffff; --hd1: #5b7cfa; --hd2: #b06cf0;
+  --pos: 232,96,140; --neg: 91,124,250;
+  --font-body: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Libre Baskerville", Georgia, serif; --font-mono: "DM Mono", ui-monospace, monospace;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f4f0; --card: #fdfcfa; --ink: #1a1a2e; --ink2: #4a4a5e; --muted: #6b6b7c; --accent: #1e3a5f; --onaccent: #f6f4f0;
+  --border: #d4cfc6; --grid: #e6e2da; --axis: #c3c2b7; --est: rgba(30,58,95,0.06); --amber: #8a4a06; --amber-bg: #fdf3e2;
+  --g1: #86b6ef; --g2: #2a78d6; --g3: #0d366b;
+  --q1: #86b6ef; --q2: #5598e7; --q3: #2a78d6; --q4: #1c5cab; --q5: #0d366b;
+  --c1: #2a78d6; --c2: #eb6834; --c3: #1baf7a; --c4: #eda100;
+  --macro: #d95926; --databar: rgba(30,58,95,0.16);
+  --solo: #2a78d6; --spark: #6b6b7c; --hd1: #2a78d6; --hd2: #eb6834;
+  --pos: 227,73,72; --neg: 42,120,214;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.5; }
+a { color: var(--accent); }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+nav { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--border); }
+nav .wrap { display: flex; gap: 8px; align-items: center; padding-top: 10px; padding-bottom: 10px; overflow-x: auto; white-space: nowrap; }
+nav a { font-family: var(--font-mono); font-size: 12.5px; text-decoration: none; color: var(--ink2); }
+nav a.brand { font-family: var(--font-serif); font-size: 15px; color: var(--ink); font-weight: 700; margin-right: 6px; }
+header.hero { padding: 34px 0 10px; }
+h1 { font-family: var(--font-serif); font-size: clamp(26px, 4vw, 38px); margin: 0 0 8px; line-height: 1.2; }
+.lede { max-width: 760px; color: var(--ink2); font-size: 17.5px; margin: 0 0 14px; }
+.stamp { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); }
+.banner { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; margin: 14px 0; font-size: 14.5px; }
+h2 { font-family: var(--font-serif); font-size: 24px; margin: 44px 0 4px; scroll-margin-top: 60px; }
+.sub { color: var(--ink2); margin: 0 0 14px; max-width: 800px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 16px 0; }
+.tile { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.tile .lab { font-size: 14px; font-weight: 700; color: var(--ink); min-height: 2.6em; line-height: 1.3; }
+.tile .val { font-size: 28px; font-weight: 600; line-height: 1.15; margin-top: 2px; }
+.tile .val small { font-size: 14px; font-weight: 400; color: var(--muted); }
+.tile .meta { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.tile svg { display: block; width: 100%; height: 34px; margin-top: 6px; }
+.tile .yrs { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+.tile .when { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); margin-left: 8px; font-weight: 400; }
+.grouphead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 22px 0 0; padding-left: 10px; border-left: 4px solid var(--accent); scroll-margin-top: 60px; }
+.sidebyside { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; align-items: start; }
+.sidebyside .tiles { grid-template-columns: 1fr 1fr; }
+@media (max-width: 900px) { .sidebyside { grid-template-columns: 1fr; } }
+@media (max-width: 420px) { .sidebyside .tiles { grid-template-columns: 1fr; } }
+.grouphead { padding: 6px 12px; border-radius: 0 8px 8px 0; transition: background .15s; }
+.grouphead:hover { background: var(--est); }
+.tile { transition: border-color .15s, box-shadow .15s, transform .15s; }
+.tile:hover { border-color: var(--accent); box-shadow: 0 2px 10px rgba(0,0,0,.08); transform: translateY(-1px); }
+.grouphead b { font-size: 21px; font-family: var(--font-serif); }
+.blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 18px 0 0; }
+.blk { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-top: 4px solid var(--accent); border-radius: 10px; padding: 14px 16px 12px; transition: background .15s, box-shadow .15s, transform .15s; }
+.blk:hover { background: var(--est); box-shadow: 0 2px 10px rgba(0,0,0,.08); transform: translateY(-1px); }
+.blk .bt { display: block; text-decoration: none; color: var(--ink); flex: 1; }
+.blk .bl { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 28px; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); min-height: 73px; align-content: start; }
+.blk .bl a:only-child { grid-column: 1 / -1; }
+.blk .bl a { display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 600; text-decoration: none; color: var(--ink2); padding: 0 6px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); white-space: nowrap; overflow: hidden; }
+.blk .bl a:hover { border-color: var(--accent); color: var(--ink); }
+.blocks small { display: block; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.blocks b { display: block; font-size: 17px; margin: 2px 0 4px; }
+.blocks span { font-size: 13px; color: var(--ink2); } .grouphead span { font-size: 13.5px; color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); gap: 14px; }
+.panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 14px 10px; min-width: 0; }
+.panel h3 { font-size: 16.5px; margin: 0; font-weight: 600; }
+.panel .unit { font-size: 12.5px; color: var(--muted); font-family: var(--font-mono); }
+.panel .note { font-size: 13.5px; color: var(--ink2); margin: 8px 0 0; }
+.panel .src { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 2px; font-size: 13px; color: var(--ink2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.legend i.sq { height: 10px; width: 10px; }
+.chartbox { position: relative; height: 240px; }
+.tools { display: flex; gap: 10px; margin-top: 6px; }
+button.link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; font-size: 12.5px; cursor: pointer; text-decoration: underline; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg button { background: var(--card); color: var(--ink2); border: 0; padding: 6px 12px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--onaccent); }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 -1px; }
+.tabs button { font: inherit; font-size: 15.5px; font-weight: 600; padding: 9px 16px; border: 1px solid var(--border); border-bottom: 0; border-radius: 10px 10px 0 0; background: transparent; color: var(--ink2); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: inset 0 3px 0 var(--accent); }
+.explorer { border-top-left-radius: 0; }
+.bar2 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.bar2 .right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.bar2 .left { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.bar2 .left .btn { font-weight: 600; border-color: var(--accent); color: var(--accent); }
+.bar2 .left .btn[aria-pressed="true"] { color: var(--onaccent); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pills button, .btn { font: inherit; font-size: 13.5px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); color: var(--ink2); cursor: pointer; }
+.pills button[aria-pressed="true"], .btn[aria-pressed="true"] { background: var(--accent); color: var(--onaccent); border-color: var(--accent); }
+.single .chartbox { height: 400px; }
+.single.panel { border: 0; padding: 0; background: transparent; }
+nav a { padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); }
+nav a.brand { border: 0; background: none; padding: 0; }
+.tile { position: relative; }
+.tile .ring { position: absolute; top: 10px; right: 10px; width: 46px; height: 46px; margin: 0; }
+.tile.hasring .lab { padding-right: 50px; }
+.pillrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex-basis: 100%; }
+.pillrow .pillcat { min-width: 235px; margin: 0; }
+.comp { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 8px 0 2px; gap: 2px; }
+.comp div { display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 600; min-width: 0; overflow: hidden; white-space: nowrap; }
+.complab { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); margin-top: 8px; }
+td.db { background-repeat: no-repeat; }
+.herogrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 270px); gap: 24px; align-items: stretch; }
+@media (max-width: 900px) { .herogrid { grid-template-columns: 1fr; } }
+.notes { padding: 12px 16px; font-size: 13px; scroll-margin-top: 60px; }
+.notes .nt { font-family: var(--font-mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.notecols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; margin-top: 6px; }
+.notecols b { display: block; font-size: 13.5px; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 2px; }
+@media (max-width: 480px) { .notecols { grid-template-columns: 1fr; } }
+.notes ul { margin: 4px 0 0; padding-left: 16px; }
+.notes li { margin: 1px 0; color: var(--ink2); white-space: nowrap; }
+.notes { display: flex; flex-direction: column; }
+.notes .notecols { flex: 1; grid-template-columns: 1fr; align-content: space-between; margin-top: 10px; }
+.notes { font-size: 13.5px; }
+.incomplete { display: inline-block; vertical-align: middle; margin-left: 10px; font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: .08em; padding: 3px 10px; border-radius: 6px; border: 1px dashed var(--amber); color: var(--amber); background: var(--amber-bg); }
+section.wip { border: 1px dashed var(--amber); border-radius: 12px; padding: 0 16px 16px; margin-top: 34px; }
+section.wip h2 { margin-top: 20px; }
+.wrap nav { margin-top: 14px; border-top: 1px solid var(--border); }
+.wrap nav .wrap { padding-left: 0; padding-right: 0; }
+header.hero { padding-top: 26px; }
+.stamplist { list-style: none; margin: 0; padding: 0; line-height: 1.7; }
+.stamplist b { color: var(--ink2); font-weight: 500; display: inline-block; min-width: 150px; }
+.brief { margin-top: 16px; padding: 12px 16px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 0 10px 10px 0; background: var(--card); font-size: 14.5px; }
+.brief strong { color: var(--ink); font-weight: 700; }
+.brief .notecols b { font-size: 15px; }
+.brief ul { margin: 4px 0 0; padding-left: 16px; }
+.brief li { margin: 2px 0; color: var(--ink2); }
+.herogrid > div:first-child { display: flex; flex-direction: column; }
+.brief { flex: 1; display: flex; flex-direction: column; }
+.brief .notecols { flex: 1; align-content: center; }
+.brief li { margin: 10px 0; }
+.brief .nt { font-family: var(--font-mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.briefsrc { font-size: 11.5px; color: var(--muted); margin: 8px 0 0; }
+.tiles.six { grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); }
+[hidden] { display: none !important; }
+#heat td:first-child, #heat th:first-child, #eight td:first-child, #eight th:first-child { position: sticky; left: 0; z-index: 1; background: var(--card); }
+#heat tr.sec td:first-child { background: linear-gradient(var(--est), var(--est)), var(--card); }
+.nw { white-space: nowrap; }
+@media (max-width: 560px) {
+  th:first-child, td:first-child { min-width: 132px; font-size: 12.5px; }
+  .tabs { gap: 3px; } .tabs button { font-size: 13px; padding: 7px 8px; }
+  .blk .bl { min-height: 0; }
+  h1 #theme { margin-left: 0; display: inline-block; }
+  .stamplist b { min-width: 150px; }
+  .box { padding: 12px 12px; }
+}
+#theme { vertical-align: middle; margin-left: 10px; font-weight: 400; font-family: var(--font-mono); font-size: 12.5px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--ink2); cursor: pointer; flex: none; }
+#theme:hover { border-color: var(--accent); color: var(--ink); }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; white-space: normal; min-width: 190px; }
+th { font-weight: 600; color: var(--ink2); font-size: 12.5px; }
+tr.sec td { font-size: 14.5px; font-weight: 700; color: var(--ink); padding: 8px 10px; border-bottom: 0; border-left: 4px solid var(--accent); background: var(--est); }
+tr.sec td + td { border-left: 0; }
+tr.sec td.rh { border-left: 0; font-size: 12.5px; font-weight: 600; color: var(--ink2); padding: 5px 8px; line-height: 1.25; }
+tr.gap td { border: 0; padding: 5px 0; }
+tr.cat td { font-size: 13.5px; font-weight: 700; color: var(--accent); padding: 13px 8px 6px 14px; border-bottom: 2px solid var(--accent); }
+.pillcat { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; align-self: center; margin: 0 2px 0 8px; }
+.pillcat:first-child { margin-left: 0; }
+td.h { border-left: 2px solid var(--card); }
+.key { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin: 8px 0; flex-wrap: wrap; }
+.key .bar { width: 160px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, rgba(var(--neg),.6), rgba(var(--neg),0) 50%, rgba(var(--pos),0) 50%, rgba(var(--pos),.6)); border: 1px solid var(--grid); }
+.box { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; }
+.box ul { margin: 6px 0; padding-left: 20px; } .box li { margin: 4px 0; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+footer { margin: 50px 0 40px; font-size: 13px; color: var(--muted); }
+.fevd text { font-family: var(--font-body); fill: var(--ink2); font-size: 13px; }
+@media (max-width: 560px) { .chartbox { height: 220px; } .single .chartbox { height: 300px; } .tile .val { font-size: 24px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <div class="herogrid">
+  <div>
+  <h1>How are US households doing? <button id="theme" type="button" aria-label="Switch between dark and light mode">Light mode</button></h1>
+  <p class="lede">A dashboard containing various time-series across the consumption, income, and net worth of households. Alongside are the common macro-policy indicators. Estimates from the Distributional Dynamics model, which combines the household surveys with macroeconomic data.</p>
+  <ul class="stamp stamplist" id="stamp"></ul>
+  <div class="brief">
+    <strong class="nt">2026 in brief</strong>
+    <div class="notecols">
+      <div><b>Macro</b><ul>
+        <li><strong>Growth</strong> held up: real GDP +2.3% over the year to 2026Q3.</li>
+        <li><strong>Unemployment</strong> eased from about 4.5% in late 2025 to about 4.1% in 2026Q4.</li>
+        <li><strong>Core PCE inflation</strong> rose from 2.8% in late 2025 to about 3.1% in 2026Q3.</li>
+        <li><strong>Headline PCE inflation</strong> was 4.1% over the year to May as first reported (<a href="https://www.federalreserve.gov/monetarypolicy/2026-07-mpr-summary.htm">Fed report, July</a>), 3.8% in current data.</li>
+        <li><strong>Federal funds rate:</strong> raised twice, in September and on December 9, to a target range of <span class="nw">4&ndash;4&frac14;%</span> (<a href="https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm">statement</a>).</li>
+        <li><strong>Mortgage rates</strong> (30-year) rose from about 6% early in the year to above 7% by 2026Q4.</li></ul></div>
+      <div><b>Households</b><ul>
+        <li><strong>Consumer spending:</strong> +2.6% in real terms over the year to 2026Q3.</li>
+        <li><strong>Disposable income</strong> grew less: +1.2% in real terms over the year to 2026Q3.</li>
+        <li><strong>Saving rate</strong> fell from about 5% early in the year to about 4%.</li>
+        <li><strong>Household debt</strong> reached $19.1 trillion in 2026Q3; 5.0% of it was in some stage of delinquency (<a href="https://www.newyorkfed.org/newsevents/news/research/2026/20261110">New York Fed</a>).</li>
+        <li><strong>Expectations:</strong> households expect 3.5% inflation over the next year and 3.0% growth of their own income (New York Fed survey, November).</li>
+        <li><strong>Net worth shares</strong> (model estimate, 2026Q2): the top 10% hold about 71% in the survey-based measure; the Fed&rsquo;s own accounts show their share rising in 2026.</li></ul></div>
+    </div>
+    <p class="briefsrc">Official figures from FRED and the sources linked, as of 19 December 2026. Lines marked &ldquo;model estimate&rdquo; come from this dashboard.</p>
+  </div>
+  <div class="banner" id="standin" hidden></div>
+</div>
+  <aside class="box notes" id="notes" aria-label="Notes">
+    <strong class="nt">Notes</strong>
+    <div class="notecols">
+      <div><b>Groups and units</b><ul>
+        <li>Estimates from the model</li>
+        <li>Bottom 50%, next 40%, top 10%</li>
+        <li>Ranked by variable shown</li>
+        <li>2019Q4 dollars, per household</li>
+        <li>Annual flows</li>
+        <li>Income before taxes</li></ul></div>
+      <div><b>Plot notes</b><ul>
+        <li>Income: CPS</li>
+        <li>Net worth: SCF</li>
+        <li>Consumption: CEX</li>
+        <li>Joint stats: PSID</li>
+        <li>Totals: national accounts</li>
+        <li>Solid: up to last survey wave</li>
+        <li>Dashed: after it, model only</li>
+        <li>Shaded: trend range</li>
+        <li>Tiles: latest estimate</li>
+        <li>Recent quarters: trend-dependent</li></ul></div>
+      <div><b>Disclaimer</b><ul>
+        <li>Not official</li>
+        <li>Not a Fed product</li>
+        <li>Not a forecast</li>
+        <li><a href="index.html#methodology">Method</a> &middot; <a href="index.html#data">data</a></li></ul></div>
+    </div>
+  </aside>
+  </div>
+</header>
+
+<div class="blocks">
+  <div class="blk"><a class="bt" href="#glance"><small>Section 1</small><b>Economy at a Glance</b><span>Headline numbers for households and the macro backdrop</span></a>
+    <div class="bl"><a href="#glance">Households</a><a href="#macro">Macro</a><a href="#expect">Expectations</a></div></div>
+  <div class="blk"><a class="bt" href="#select"><small>Section 2</small><b>Household Inequality: Select Series</b><span>The last eight quarters against the pre-pandemic normal</span></a>
+    <div class="bl"><a href="#select">Select series</a></div></div>
+  <div class="blk"><a class="bt" href="#explore"><small>Section 3</small><b>Household Inequality: Plots</b><span>Income, consumption, net worth and their joint distribution</span></a>
+    <div class="bl"><a href="#explore" data-tab="income">Income</a><a href="#explore" data-tab="consumption">Consumption</a><a href="#explore" data-tab="wealth">Net worth</a><a href="#explore" data-tab="joint">Joint</a></div></div>
+  <div class="blk"><a class="bt" href="#balance"><small>Section 4</small><b>Household Inequality: Balance Sheets</b><span>Assets, debts and buffers by group</span></a>
+    <div class="bl"><a href="#balance">Balance sheets</a></div></div>
+  <div class="blk"><a class="bt" href="#types"><small>Section 5</small><b>Other</b><span>Household types and what drives the distribution</span></a>
+    <div class="bl"><a href="#types">Types</a><a href="#drivers">Drivers</a></div></div>
+</div>
+
+
+
+<section id="glance">
+  <h2>Economy at a glance</h2>
+  <p class="sub">Latest quarter, the change on a year earlier, and the 2015&ndash;2019 average as a yardstick. The small line in each tile runs from 2015 to the latest quarter; the horizontal line is the 2015&ndash;2019 average.</p>
+  <div class="sidebyside">
+    <div><div class="grouphead"><b>Households across the distribution</b><span id="hh-when"></span></div>
+      <div class="tiles" id="tiles"></div>
+      <p class="briefsrc" style="margin-top:0">Household figures are per household, deflated with the CPI, with income before taxes. The macro tiles are economy-wide totals deflated with the PCE price index, so growth rates differ between the two. After a survey&rsquo;s last wave (shown on each tile) the estimates rest on the model and on the assumption that the slow trend stays where the last wave left it.</p></div>
+    <div><div class="grouphead" id="macro"><b>Macro backdrop</b><span>official series from FRED; &ldquo;so far&rdquo; = quarter still running</span></div>
+      <div class="tiles" id="macrotiles"></div></div>
+  </div>
+  <div class="grouphead" id="expect"><b>What households expect</b><span id="expect-when"></span></div>
+  <div class="tiles six" id="expecttiles"></div>
+  <p class="briefsrc" style="margin-top:0">Source: Survey of Consumer Expectations, &copy; 2013&ndash;26 Federal Reserve Bank of New York (FRBNY). The SCE data are available without charge at <a href="https://www.newyorkfed.org/microeconomics/sce">www.newyorkfed.org</a> and may be used subject to license terms posted there. FRBNY disclaims any responsibility or legal liability for this analysis and interpretation of Survey of Consumer Expectations data. Tiles show the latest month; the small lines show quarterly averages.</p>
+</section>
+
+<section id="select">
+  <h2>Household inequality: select series</h2>
+  <p class="sub" style="margin-bottom:4px">Everything against its pre-pandemic normal. Each cell shows the value in that quarter. Shading shows how far it is from its 2015&ndash;2019 average, measured in standard deviations of its history from 1999 to 2019. Shading marks distance from normal, not good or bad.</p>
+  <div class="key"><span>below normal</span><span class="bar"></span><span>above normal</span><span>&middot; full colour at 3 standard deviations or more</span></div>
+  <div class="box tablewrap" style="padding:6px 10px"><table id="heat"></table></div>
+  <p class="briefsrc">Each block is shown as one survey would measure it: consumption CEX, income CPS, net worth SCF, joint distribution PSID. All eight quarters lie after the last consumption survey (2023Q4) and the last PSID wave (2023Q2); net worth is past its last wave from 2025Q4 and income from 2026Q1. Those cells are model estimates with the slow trend held where the last wave left it, which is why they move little. Several rows (net worth and income shares, Ginis) have strong long-run trends, so their shading shows where they stand relative to 2015&ndash;19 and not a cyclical swing.</p>
+</section>
+
+
+<section id="explore">
+  <h2>Household inequality: plots</h2>
+  <p class="sub">Pick a topic, then a chart. All charts of a topic are shown at once; click a chart name to see it alone, and &ldquo;Show all plots&rdquo; to return.</p>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="box explorer">
+    <p class="sub" id="tabsub" style="margin:0 0 10px"></p>
+    <div class="bar2">
+      <div class="left">
+        <button class="btn" id="showall" aria-pressed="false">Show all plots</button>
+        <div class="pills" id="pills"></div>
+      </div>
+      <div class="right">
+      <div class="seg" role="group" aria-label="Survey view" id="views"></div>
+      <div class="seg" role="group" aria-label="Date range" id="range">
+        <button data-from="2015-Q1" aria-pressed="true">Since 2015</button><button data-from="2007-Q1" aria-pressed="false">Since 2007</button><button data-from="1999-Q2" aria-pressed="false">Since 1999</button>
+      </div>
+      </div>
+    </div>
+    <div class="key" style="margin:0 0 12px;flex-wrap:nowrap;align-items:flex-start"><svg width="46" height="10" style="flex:none;margin-top:5px" aria-hidden="true"><line x1="0" x2="20" y1="5" y2="5" stroke="currentColor" stroke-width="2"/><line x1="24" x2="46" y1="5" y2="5" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/></svg>
+      <span>Solid: up to the last survey wave. Dashed: afterwards, from the model with the slow trend held where the last wave left it. Shaded range: where the series would be if the trend had instead continued at its last pace.</span></div>
+    <div id="stage"></div>
+  </div>
+</section>
+
+<section id="balance">
+  <h2>Household inequality: balance sheets</h2>
+  <div class="box">Debt relative to assets and to income, liquid buffers measured in months of consumption, and holdings of real estate, mortgages, consumer credit, pensions and stocks by group are being re-estimated on data through 2026Q2 and will be added here.</div>
+</section>
+
+<section id="types">
+  <h2>Eight kinds of households</h2>
+  <p class="sub" id="sub-types"></p>
+  <div class="panel" style="margin-top:14px">
+    <div class="unit">% of households and % of total consumption; high / low = above / below the median</div>
+    <div class="tablewrap"><table id="eight"></table></div>
+    <p class="note">Medians are those of the same quarter. Columns may not add to exactly 100 because of rounding. The PSID view differs from the default views used elsewhere on this page: for example, the bottom half by consumption accounts for 25% of consumption here and 30% in the CEX view.</p>
+  </div>
+</section>
+
+<section id="drivers" class="wip">
+  <h2>Historical Decompositions: What drives the Distribution <span class="incomplete">INCOMPLETE</span></h2>
+  <p class="sub">Historical decomposition. The cyclical part of a group's share (its deviation from the slow trend) is split quarter by quarter into what aggregate macroeconomic shocks account for and what shocks specific to the distribution account for. The line is the cyclical part of the share.</p>
+  <p class="sub"><strong>Caveat on &ldquo;distributional shocks&rdquo;:</strong> they are a residual. They collect everything that the aggregate variables in the model do not account for, which includes aggregate forces that are not in our system, and not only disturbances that originate in the distribution itself.</p>
+  <div class="panel">
+    <div class="bar2"><div class="left"><div class="pills" id="hdvar"></div></div><div class="right"><div class="seg" id="hdgrp" role="group" aria-label="Group"></div></div></div>
+    <h3 id="hdtitle"></h3><div class="unit">percentage points of the group's share, deviation from trend</div>
+    <div class="legend"><span><i class="sq" style="background:var(--hd1)"></i>Aggregate shocks</span><span><i class="sq" style="background:var(--hd2)"></i>Distributional shocks (residual, see caveat)</span><span><i style="background:var(--ink)"></i>Cyclical part of the share</span></div>
+    <div class="chartbox" style="height:340px"><canvas id="hdchart" role="img" aria-label="Historical decomposition of a group share"></canvas></div>
+    <p class="note" id="hdnote"></p>
+  </div>
+  <div class="panel" style="margin-top:14px" id="fevdbox"><h3>Share of cyclical variation due to aggregate shocks</h3><div class="unit">posterior median and 90% band</div><div id="fevd"></div></div>
+</section>
+
+<section id="reliability" hidden>
+  <h2>How reliable are the recent quarters?</h2>
+  <div class="two">
+    <div class="box">
+      <strong>What is observed and what is estimated</strong>
+      <table id="lastobs" style="margin-top:8px"></table>
+      <p class="note" style="font-size:13.5px;color:var(--ink2)">After a survey's last wave the model carries the distribution forward using the macro data and the estimated dynamics. Levels also contain a slow-moving trend that the model does not explain; after the last wave it is held fixed, and the charts show as a range what continuing it would imply. Read those quarters as informed estimates, not measurements.</p>
+    </div>
+    <div class="box">
+      <strong>Track record: leaving out a whole survey wave</strong>
+      <div class="tablewrap"><table id="track" style="margin-top:8px"></table></div>
+      <p class="note" style="font-size:13.5px;color:var(--ink2)">Each wave of the Survey of Consumer Finances is removed in turn and the model's estimate for that date is compared with the wave. Error is in percentage points of the group's share. Coverage is how often the wave falls inside the model's 95% band. Skill compares the error with using the trend alone, and with carrying the previous wave forward (1 = perfect, 0 = no better, below 0 = worse).</p>
+    </div>
+  </div>
+</section>
+
+<footer id="foot"></footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+(async function () {
+  const D = await (await fetch('data/dashboard.json')).json();
+  const T = D.t, S = D.series, M = D.meta;
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const qlab = t => t.replace('-Q', 'Q');
+  const fmt = (v, d = 1) => v == null ? '–' : v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
+  const sgn = (v, d = 1) => { if (v == null) return '–'; const r = +v.toFixed(d); return (r > 0 ? '+' : r < 0 ? '−' : '') + fmt(Math.abs(r), d); };
+  const el = (tag, attrs = {}, html = '') => { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); e.innerHTML = html; return e; };
+  const GCOL = { bottom50: '--g1', next40: '--g2', top10: '--g3', b40: '--g1', m40: '--g2', t20: '--g3', q1: '--q1', q2: '--q2', q3: '--q3', q4: '--q4', q5: '--q5' };
+  const CAT = ['--c1', '--c2', '--c3', '--c4'];
+  const colorOf = (key, i, solo) => css(S[key].group ? GCOL[S[key].group] : solo ? '--solo' : CAT[i % 4]);
+  const SECNAME = { income: 'Income', consumption: 'Consumption', wealth: 'Net worth', joint: 'Joint distribution' };
+
+  // header
+  document.getElementById('stamp').innerHTML = `<li><b>Estimates through</b>${qlab(M.asof)}</li><li><b>Built</b>${M.built}</li><li><b>Vintage</b>${M.vintage}</li>`;
+  if (/stand-in/i.test(M.vintage)) { const b = document.getElementById('standin'); b.hidden = false; b.textContent = 'Preview with stand-in estimates. The numbers on this page will be replaced by the final run and should not be quoted.'; }
+  const TABS = [['income', 'Income'], ['consumption', 'Consumption'], ['wealth', 'Net worth'], ['joint', 'Joint distribution']];
+  const RANK = { income: 'income', consumption: 'consumption', wealth: 'net worth' };
+  const view = {}; for (const t in M.views) view[t] = Object.keys(M.views[t])[0];
+  const K = (key, t) => (view[t] && S[key + '|' + view[t]]) ? key + '|' + view[t] : key;   // series for the chosen survey view
+  const tabSub = t => t === 'joint' ? TABSUB.joint :
+    `Shown as the ${M.view_names[view[t]]} (${view[t]}) would measure it; its last data on ${RANK[t]} are for ${qlab(M.views[t][view[t]])}. Households ranked by ${RANK[t]}.` + (Object.keys(M.views[t]).length > 1 ? ' Switch the survey view on the right.' : '');
+  const TABSUB = {
+    joint: `How income, net worth and consumption line up within households: the part no other public source provides at quarterly frequency. ${M.last_obs_note.joint}.`,
+  };
+  document.getElementById('sub-types').textContent = `Each household is above or below the median of income, of net worth and of consumption, which gives eight groups. Model estimates of the joint distribution as the PSID measures it (the only survey with all three), for ${qlab(M.last_obs.joint)}, the quarter of the last PSID wave, and for 2019Q4.`;
+  document.getElementById('foot').innerHTML = `Distributional Dynamics · estimates through ${qlab(M.asof)} · macro series from FRED · not an official statistic.`;
+
+  // sparkline
+  let sparkId = 0;
+  function spark(vals, ref, col) {
+    const v = vals.filter(x => x != null); if (v.length < 2) return '';
+    col = col || css('--spark');
+    const lo = Math.min(...v, ref ?? Infinity), hi = Math.max(...v, ref ?? -Infinity), W = 200, H = 34, p = 3, id = 'sg' + (sparkId++);
+    const x = i => p + (W - 2 * p) * i / (vals.length - 1), y = z => H - p - (H - 2 * p) * (z - lo) / (hi - lo || 1);
+    const ix = vals.map((z, i) => z == null ? -1 : i).filter(i => i >= 0);
+    const pts = ix.map(i => `${x(i).toFixed(1)},${y(vals[i]).toFixed(1)}`).join(' ');
+    const last = ix[ix.length - 1];
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">` +
+      `<defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".32"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>` +
+      `<polygon points="${x(ix[0]).toFixed(1)},${H} ${pts} ${x(last).toFixed(1)},${H}" fill="url(#${id})"/>` +
+      (ref != null ? `<line x1="0" x2="${W}" y1="${y(ref)}" y2="${y(ref)}" stroke="${css('--axis')}" stroke-width="1"/>` : '') +
+      `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` +
+      `<path d="M${x(last).toFixed(1)} ${y(vals[last]).toFixed(1)}h0.01" stroke="${col === css('--spark') ? css('--accent') : col}" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke" fill="none"/></svg>`;
+  }
+  // ring gauge for tiles that show a share of a total
+  function ring(pct) {
+    const r = 18, c = 2 * Math.PI * r, f = Math.max(0, Math.min(100, pct)) / 100;
+    return `<svg class="ring" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="${r}" fill="none" stroke="${css('--grid')}" stroke-width="5"/>` +
+      `<circle cx="23" cy="23" r="${r}" fill="none" stroke="${css('--accent')}" stroke-width="5" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 23 23)"/></svg>`;
+  }
+
+  // headline tiles
+  const TILES = [
+    ['income_yoy_bottom50', 'Real income growth, bottom 50%', '%', 1],
+    ['income_yoy_top10', 'Real income growth, top 10%', '%', 1],
+    ['income_share_bottom50', 'Income share of the bottom 50%', '%', 1],
+    ['income_share_top10', 'Income share of the top 10%', '%', 1],
+    ['wealth_share_bottom50', 'Net worth share of the bottom 50%', '%', 1],
+    ['wealth_share_top10', 'Net worth share of the top 10%', '%', 1],
+    ['consum_share_bottom50', 'Consumption share of the bottom 50%', '%', 1],
+    ['frag_cons', 'Consumption share of households low in both income and net worth', '%', 1],
+  ];
+  const i0 = T.indexOf('2015-Q1');
+  const yrs = (a, b) => `<div class="yrs"><span>${a.slice(0, 4)}</span><span>${b.slice(0, 4)}</span></div>`;
+  // categories of the joint-distribution panels (heat map and chart buttons)
+  const JCAT = { bottom_cy: 'Low-income households', fragile: 'Low-income households', buffer_nw: 'Low-income households',
+    cells: 'Spending and balance sheets', wshare_by_y: 'Spending and balance sheets', wy_by_y: 'Spending and balance sheets', overlap: 'How the rankings line up', rankcorr: 'How the rankings line up' };
+  const JORDER = ['Low-income households', 'Spending and balance sheets', 'How the rankings line up'];
+  const jsort = ps => ps.slice().sort((a, b) => JORDER.indexOf(JCAT[a.id] || '') - JORDER.indexOf(JCAT[b.id] || ''));
+  function renderTiles() {
+    const box = document.getElementById('tiles'); box.innerHTML = '';
+    for (const [k, lab, u, d] of TILES) {
+      const s = S[k]; if (!s) continue; const v = s.v, n = v.length - 1;
+      const isShare = /share|frag/.test(k);
+      box.appendChild(el('div', { class: 'tile' + (isShare ? ' hasring' : '') }, (isShare ? ring(v[n]) : '') + `<div class="lab">${lab}</div><div class="val">${fmt(v[n], d)}<small>${u}</small><span class="when">${qlab(T[n])}</span></div>` +
+        `<div class="meta">${sgn(v[n] - v[n - 4], d)} pt on ${qlab(T[n - 4])} · 2015–19 average ${fmt(s.norm_mean, d)}${u}<br>last survey data ${qlab(T[s.k])}</div>${spark(v.slice(i0), s.norm_mean)}${yrs(T[i0], T[n])}`));
+    }
+    document.getElementById('hh-when').textContent = `model estimates, ${qlab(T[T.length - 1])}`;
+    for (const [id, list] of [['macrotiles', D.macro], ['expecttiles', D.expect || []]]) {
+      const mb = document.getElementById(id); mb.innerHTML = '';
+      for (const m of list) {
+        const n = m.v.length - 1, pc = m.unit.startsWith('%'), val = m.latest ? m.latest.v : m.v[n];
+        const when = m.latest ? m.latest.m : qlab(m.t[n]) + (m.partial ? ' so far' : '');
+        mb.appendChild(el('div', { class: 'tile' }, `<div class="lab">${m.label}</div><div class="val">${fmt(val, m.decimals)}<small>${pc ? '%' : ''}</small><span class="when">${when}</span></div>` +
+          `<div class="meta">${m.unit} · 2015–19 average ${fmt(m.norm_mean, m.decimals)}</div>${spark(m.v, m.norm_mean, css('--macro'))}${yrs(m.t[0], m.t[n])}`));
+      }
+      mb.previousElementSibling.hidden = !list.length;
+      if (id === 'expecttiles' && list.length) document.getElementById('expect-when').textContent = `New York Fed survey of households, ${list[0].through}`;
+    }
+  }
+
+  // heat map
+  function renderHeat() {
+    const cols = T.slice(-8), tb = document.getElementById('heat');
+    let h = `<thead><tr><th></th><th>2015–19<br>average</th>${cols.map(t => `<th>${qlab(t)}</th>`).join('')}</tr></thead><tbody>`;
+    let cur = '', cat = '';
+    const order = [...D.panels.filter(x => x.section !== 'joint'), ...jsort(D.panels.filter(x => x.section === 'joint'))];
+    for (const p of order) {
+      if (!p.heat) continue;
+      if (p.section !== cur) { h += (cur ? `<tr class="gap"><td colspan="${cols.length + 2}"></td></tr>` : '') + `<tr class="sec"><td>${SECNAME[p.section]}</td>${cur ? `<td class="rh">2015–19<br>average</td>${cols.map(t => `<td class="rh">${qlab(t)}</td>`).join('')}` : `<td colspan="${cols.length + 1}"></td>`}</tr>`; cur = p.section; cat = ''; }
+      if (p.section === 'joint' && JCAT[p.id] !== cat) { cat = JCAT[p.id]; h += `<tr class="cat"><td colspan="${cols.length + 2}">${cat}</td></tr>`; }
+      for (const k of p.series) {
+        const s = S[k]; if (s.norm_sd == null) continue;
+        const ttl = p.section === 'joint' ? p.short : p.title;
+        const name = (p.series.length > 1 || /_ratio$/.test(p.id)) ? `${ttl}: ${s.label}` : ttl;
+        h += `<tr><td>${name} <span style="color:var(--muted);font-size:12px">(${p.unit})</span></td><td>${fmt(s.norm_mean, p.decimals)}</td>`;
+        for (let j = T.length - 8; j < T.length; j++) {
+          const z = (s.v[j] - s.norm_mean) / s.norm_sd, a = Math.min(Math.abs(z) / 3, 1) * 0.6;
+          h += `<td class="h" style="background:rgba(${css(z > 0 ? '--pos' : '--neg')},${a.toFixed(2)})" title="${z > 0 ? '+' : '−'}${Math.abs(z).toFixed(1)} standard deviations from the 2015–19 average">${fmt(s.v[j], p.decimals)}</td>`;
+        }
+        h += '</tr>';
+      }
+    }
+    tb.innerHTML = h + '</tbody>';
+    if (innerWidth < 700) tb.parentElement.scrollLeft = tb.parentElement.scrollWidth;   // phones: start at the latest quarter
+  }
+
+  // charts
+  const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+  const estPlugin = {
+    id: 'est',
+    beforeDatasetsDraw(c, _, o) {
+      if (o.k == null || o.k < 0) return; const { ctx, chartArea: a, scales: { x, y } } = c, n = c.data.labels.length;
+      if (o.k >= n - 1) return;
+      const half = c.config.type === 'bar' ? (x.getPixelForValue(1) - x.getPixelForValue(0)) / 2 : 0, x0 = x.getPixelForValue(o.k) + half;
+      ctx.save(); ctx.fillStyle = css('--est'); ctx.fillRect(x0, a.top, a.right - x0, a.bottom - a.top);
+      ctx.strokeStyle = css('--axis'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, a.top); ctx.lineTo(x0, a.bottom); ctx.stroke();
+      ctx.fillStyle = css('--muted'); ctx.font = `11px ${css('--font-mono')}`; ctx.textBaseline = 'top';
+      if (a.right - x0 > 96) ctx.fillText('after last wave', x0 + 5, a.top + 4);
+      // range between the two trend assumptions
+      for (const b of (o.bands || [])) {
+        ctx.beginPath();
+        const k0 = Math.max(0, b.k);
+        for (let i = k0; i < n; i++) { const px = x.getPixelForValue(i), py = y.getPixelForValue(b.lo[i]); i === k0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); }
+        for (let i = n - 1; i >= k0; i--) ctx.lineTo(x.getPixelForValue(i), y.getPixelForValue(b.hi[i]));
+        ctx.closePath(); ctx.fillStyle = rgba(b.color, 0.2); ctx.fill();
+      }
+      ctx.restore();
+    }
+  };
+  Chart.register(estPlugin);
+  let from = '2015-Q1', tab = 'income', sel = {}, showAll = true; const charts = [];
+  { // deep links: dashboard.html?tab=consumption&plot=consum_contrib or ?tab=wealth&all=1
+    const q = new URLSearchParams(location.search), t = q.get('tab');
+    if (t && D.panels.some(x => x.section === t)) { tab = t; if (D.panels.some(x => x.section === t && x.id === q.get('plot'))) sel[t] = q.get('plot'); }
+    showAll = sel[tab] ? false : q.get('all') !== '0';
+  }
+  function makeChart(p, canvas) {
+    const a = Math.max(0, T.indexOf(from)), labels = T.slice(a), bar = p.kind === 'bar', keys = p.series.map(x => K(x, p.section)), k = Math.min(...keys.map(x => S[x].k)) - a;
+    const bands = [], all = [];
+    const ds = keys.map((key, i) => {
+      const col = colorOf(key, i, keys.length === 1), v = S[key].v.slice(a), vc = S[key].vc.slice(a), ki = S[key].k - a;
+      all.push(...v, ...vc);
+      if (!bar) bands.push({ color: col, lo: v, hi: vc, k: ki });
+      return bar
+        ? { label: S[key].label, data: v, stack: 's', maxBarThickness: 24, backgroundColor: v.map((_, j) => j > k ? rgba(col, 0.45) : col), borderColor: css('--card'), borderWidth: { top: 1, bottom: 1 } }
+        : { label: S[key].label, data: v, borderColor: col, backgroundColor: col, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 12, tension: 0, borderJoinStyle: 'round', pointBackgroundColor: col,
+            ...(keys.length === 1 ? { fill: 'start', backgroundColor: c => { const ar = c.chart.chartArea; if (!ar) return rgba(col, 0.15); const g = c.chart.ctx.createLinearGradient(0, ar.top, 0, ar.bottom); g.addColorStop(0, rgba(col, 0.30)); g.addColorStop(1, rgba(col, 0)); return g; } } : {}),
+            segment: { borderDash: c => c.p0DataIndex >= ki ? [6, 4] : undefined } };
+    });
+    const fin = all.filter(z => z != null), lo = Math.min(...fin), hi = Math.max(...fin), pad = (hi - lo) * 0.06 || 1;
+    const ink = css('--muted'), grid = css('--grid');
+    return new Chart(canvas, {
+      type: bar ? 'bar' : 'line', data: { labels, datasets: ds },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false }, est: { k, bands },
+          tooltip: { callbacks: { title: i => qlab(i[0].label) + (i[0].dataIndex > k ? ' (after last wave)' : ''),
+            label: c => { const key = keys[c.datasetIndex], d = p.decimals + (p.decimals < 2 ? 1 : 0), j = c.dataIndex + a;
+              return ` ${c.dataset.label}: ${fmt(c.parsed.y, d)}` + (c.dataIndex > S[key].k - a && !bar ? `  (trend continued: ${fmt(S[key].vc[j], d)})` : ''); } } },
+        },
+        scales: {
+          x: { stacked: bar, grid: { display: false }, border: { color: css('--axis') }, ticks: { color: ink, maxRotation: 0, autoSkip: false, font: { size: 11 },
+                 callback(v) { const t = this.getLabelForValue(v); const step = labels.length > 80 ? 5 : labels.length > 50 ? 3 : 2; return t.endsWith('Q1') && (+t.slice(0, 4)) % step === 0 ? t.slice(0, 4) : null; } } },
+          y: { stacked: bar, ...(bar ? {} : { suggestedMin: lo >= 0 ? Math.max(0, lo - pad) : lo - pad, suggestedMax: hi + pad }), grid: { color: grid }, border: { display: false },
+               ticks: { color: ink, font: { size: 11 }, maxTicksLimit: 6, callback: v => fmt(v, Number.isInteger(v) ? 0 : Math.max(p.decimals, 1)) } },
+        },
+      },
+    });
+  }
+  function csvOf(p) {
+    const ser = p.series.map(x => K(x, p.section));
+    return 'quarter,' + ser.map(k => `"${S[k].label}","${S[k].label} (trend continued)"`).join(',') + '\n' +
+      T.map((t, i) => t + ',' + ser.map(k => (S[k].v[i] ?? '') + ',' + (S[k].vc[i] ?? '')).join(',')).join('\n');
+  }
+  function card(p, single) {
+    const c = el('div', { class: 'panel' + (single ? ' single' : ''), id: 'p-' + p.id });
+    const leg = p.series.length > 1 ? `<div class="legend">${p.series.map((k, i) => `<span><i class="${p.kind === 'bar' ? 'sq' : ''}" style="background:${colorOf(k, i)}"></i>${S[k].label}</span>`).join('')}</div>` : '';
+    let comp = '';
+    if (/_share$/.test(p.id)) { const n = T.length - 1, vals = p.series.map(k => S[K(k, p.section)].v[n]), tot = vals.reduce((x, y) => x + y, 0);
+      comp = `<div class="complab">How the total splits in ${qlab(T[n])}: ${p.series.map((k, i) => S[k].label + ' ' + fmt(vals[i]) + '%').join(' · ')}</div><div class="comp" role="img" aria-label="Split of the total in ${qlab(T[n])}">` +
+        p.series.map((k, i) => { const col = colorOf(k, i), n_ = parseInt(col.slice(1), 16), lum = 0.299 * (n_ >> 16 & 255) + 0.587 * (n_ >> 8 & 255) + 0.114 * (n_ & 255);
+          return `<div style="flex:${Math.max(vals[i], 0.5) / tot} 1 0;background:${col};color:${lum > 150 ? '#14163a' : '#ffffff'}" title="${S[k].label}: ${fmt(vals[i])}%">${vals[i] / tot > 0.07 ? fmt(vals[i]) + '%' : ''}</div>`; }).join('') + '</div>'; }
+    c.innerHTML = `<h3>${p.title}</h3><div class="unit">${p.unit}${p.series.length === 1 && /_ratio$/.test(p.id) ? ': ' + S[p.series[0]].label.toLowerCase() : ''}</div>${leg}${comp}<div class="chartbox"><canvas role="img" aria-label="${p.title}, ${p.unit}"></canvas></div>` +
+      `<p class="note">${p.note}</p><div class="src">${p.kind === 'views' || p.id.endsWith('_views') ? 'Each view turns dashed after its own last wave.' : 'Last survey data: ' + qlab(T[S[K(p.series[0], p.section)].k]) + (view[p.section] ? ' (' + view[p.section] + ' view)' : '') + '.'}</div>` +
+      `<div class="tools"><button class="link" data-a="tbl">Data</button><button class="link" data-a="csv">CSV</button></div><div class="tablewrap" hidden></div>`;
+    c.querySelector('[data-a=csv]').onclick = () => { el('a', { href: URL.createObjectURL(new Blob([csvOf(p)], { type: 'text/csv' })), download: p.id + '.csv' }).click(); };
+    c.querySelector('[data-a=tbl]').onclick = () => {
+      const w = c.querySelector('.tablewrap'); w.hidden = !w.hidden; if (w.hidden || w.innerHTML) return;
+      w.innerHTML = `<table><thead><tr><th>Quarter</th>${p.series.map(k => `<th>${S[k].label}</th>`).join('')}</tr></thead><tbody>` +
+        T.slice(-12).reverse().map(t => { const i = T.indexOf(t); return `<tr><td>${qlab(t)}</td>${p.series.map(k => `<td>${fmt(S[K(k, p.section)].v[i], Math.max(p.decimals, 1))}</td>`).join('')}</tr>`; }).join('') + '</tbody></table>';
+    };
+    return c;
+  }
+  function renderPanels() {
+    charts.forEach(c => c.destroy()); charts.length = 0;
+    let ps = D.panels.filter(x => x.section === tab); if (tab === 'joint') ps = jsort(ps); if (!sel[tab]) sel[tab] = ps[0].id;
+    document.getElementById('tabs').innerHTML = TABS.map(([k, l]) => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}">${l}</button>`).join('');
+    document.getElementById('tabsub').textContent = tabSub(tab);
+    const vw = document.getElementById('views'); vw.hidden = !M.views[tab] || Object.keys(M.views[tab]).length < 2;
+    vw.innerHTML = M.views[tab] ? Object.keys(M.views[tab]).map(v => `<button aria-pressed="${v === view[tab]}" data-v="${v}" title="${M.view_names[v]}">${v} view</button>`).join('') : '';
+    vw.querySelectorAll('button').forEach(b => b.onclick = () => { view[tab] = b.dataset.v; renderPanels(); });
+    const pills = document.getElementById('pills');
+    const pbtn = p => `<button aria-pressed="${!showAll && p.id === sel[tab]}" data-id="${p.id}">${p.short}</button>`;
+    pills.innerHTML = tab === 'joint' ? JORDER.map(c => `<div class="pillrow"><span class="pillcat">${c}</span>${ps.filter(p => JCAT[p.id] === c).map(pbtn).join('')}</div>`).join('') : ps.map(pbtn).join('');
+    document.getElementById('showall').setAttribute('aria-pressed', showAll);
+    document.getElementById('showall').textContent = 'Show all plots';
+    const stage = document.getElementById('stage'); stage.innerHTML = ''; stage.className = showAll ? 'grid' : '';
+    for (const p of (showAll ? ps : ps.filter(x => x.id === sel[tab]))) { const c = card(p, !showAll); stage.appendChild(c); charts.push(makeChart(p, c.querySelector('canvas'))); }
+    document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; renderPanels(); });
+    pills.querySelectorAll('button').forEach(b => b.onclick = () => { sel[tab] = b.dataset.id; showAll = false; renderPanels(); });
+  }
+
+  // eight cells
+  function renderEight() {
+    const Q8 = qlab(M.last_obs.joint), mp = Math.max(...D.eight.flatMap(r => [r.pop, r.pop_2019])), mc = Math.max(...D.eight.flatMap(r => [r.cons, r.cons_2019]));
+    const db = (v, m) => `<td class="db" style="background-image:linear-gradient(${css('--databar')},${css('--databar')});background-size:${(82 * v / m).toFixed(1)}% 62%;background-position:left center">${fmt(v)}</td>`;
+    let h = `<thead><tr><th>Income / net worth / consumption</th><th>% of households<br>${Q8}</th><th>% of households<br>2019Q4</th><th>% of consumption<br>${Q8}</th><th>% of consumption<br>2019Q4</th></tr></thead><tbody>`;
+    for (const r of D.eight) h += `<tr><td>${r.income} income, ${r.wealth.toLowerCase()} net worth, ${r.consum.toLowerCase()} consumption</td>${db(r.pop, mp)}${db(r.pop_2019, mp)}${db(r.cons, mc)}${db(r.cons_2019, mc)}</tr>`;
+    document.getElementById('eight').innerHTML = h + '</tbody>';
+  }
+
+  // drivers: dot and interval
+  function renderFevd() {
+    const rows = D.fevd, box = document.getElementById('fevd'); document.getElementById('fevdbox').hidden = !rows.length; if (!rows.length) return;
+    const W = 640, rh = 26, L = 190, R = 60, H = rows.length * rh + 34, x = v => L + (W - L - R) * v / 100;
+    let s = `<svg class="fevd" viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto" role="img" aria-label="Share of variation due to aggregate shocks, by variable and group">`;
+    for (const t of [0, 25, 50, 75, 100]) s += `<line x1="${x(t)}" x2="${x(t)}" y1="8" y2="${H - 24}" stroke="${css('--grid')}"/><text x="${x(t)}" y="${H - 8}" text-anchor="middle" style="font-size:11px;fill:${css('--muted')}">${t}%</text>`;
+    rows.forEach((r, i) => {
+      const y = 20 + i * rh, c = css(GCOL[r.gkey]);
+      s += `<text x="0" y="${y + 4}">${r.measure}, ${r.group.toLowerCase()}</text><line x1="${x(r.lo)}" x2="${x(r.hi)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>` +
+        `<circle cx="${x(r.median)}" cy="${y}" r="5" fill="${c}" stroke="${css('--card')}" stroke-width="2"><title>${r.measure}, ${r.group}: ${r.median}% (90% band ${r.lo}–${r.hi}%)</title></circle>` +
+        `<text x="${W - R + 8}" y="${y + 4}" style="font-variant-numeric:tabular-nums">${fmt(r.median, 0)}%</text>`;
+    });
+    box.innerHTML = s + '</svg>';
+  }
+
+  // historical decomposition: stacked bars (aggregate, distributional) and the cyclical part as a line
+  let hdVar = 'consum', hdGrp = 'bottom50', hdChart = null;
+  function renderHD() {
+    const H = D.hd || {}, vars = [['income', 'Income'], ['consum', 'Consumption'], ['wealth', 'Net worth']], grps = [['bottom50', 'Bottom 50%'], ['next40', 'Next 40%'], ['top10', 'Top 10%']];
+    const pv = document.getElementById('hdvar'), pg = document.getElementById('hdgrp');
+    pv.innerHTML = vars.map(([k, l]) => `<button aria-pressed="${k === hdVar}" data-k="${k}">${l}</button>`).join('');
+    pg.innerHTML = grps.map(([k, l]) => `<button aria-pressed="${k === hdGrp}" data-k="${k}">${l}</button>`).join('');
+    pv.querySelectorAll('button').forEach(b => b.onclick = () => { hdVar = b.dataset.k; renderHD(); });
+    pg.querySelectorAll('button').forEach(b => b.onclick = () => { hdGrp = b.dataset.k; renderHD(); });
+    const h = H[`${hdVar}_${hdGrp}`], vl = vars.find(x => x[0] === hdVar)[1], gl = grps.find(x => x[0] === hdGrp)[1];
+    document.getElementById('hdtitle').textContent = `${vl} share of the ${gl.toLowerCase()}`;
+    if (hdChart) { hdChart.destroy(); hdChart = null; }
+    const note = document.getElementById('hdnote');
+    document.getElementById('hdchart').parentElement.hidden = !h;
+    if (!h) { note.textContent = 'The decomposition for this vintage is being computed and will appear here.'; return; }
+    note.textContent = `At the point estimate. Shocks are separated with aggregate shocks ordered first. ${h.view}. The bars add up to the line up to a small approximation error.`;
+    const a = T.indexOf(from), lab = T.slice(a).map(qlab), tick = css('--muted'), grid = css('--grid');
+    hdChart = new Chart(document.getElementById('hdchart'), {
+      data: { labels: lab, datasets: [
+        { type: 'line', label: 'Cyclical part of the share', data: h.total.slice(a), borderColor: css('--ink'), borderWidth: 2, pointRadius: 0, tension: 0, order: 0 },
+        { type: 'bar', label: 'Aggregate shocks', data: h.agg.slice(a), backgroundColor: css('--hd1'), stack: 's', order: 1 },
+        { type: 'bar', label: 'Distributional shocks', data: h.dist.slice(a), backgroundColor: css('--hd2'), stack: 's', order: 1 } ] },
+      options: { responsive: true, maintainAspectRatio: false, animation: false, interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { display: false }, est: { k: T.indexOf(M.last_obs[hdVar]) - a }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${sgn(c.parsed.y, 2)}` } } },
+        scales: { x: { stacked: true, grid: { display: false }, ticks: { color: tick, maxRotation: 0, autoSkip: false, callback(v, i) { const l = this.getLabelForValue(v); return l.endsWith('Q1') && (+l.slice(0, 4)) % (lab.length > 60 ? 4 : 2) === 0 ? l.slice(0, 4) : ''; } } },
+          y: { stacked: true, grid: { color: grid }, ticks: { color: tick } } } } });
+  }
+
+  // reliability tables
+  function renderRel() {
+    const names = { income: 'Income', consum: 'Consumption', wealth: 'Net worth', joint: 'Joint distribution' };
+    document.getElementById('lastobs').innerHTML = '<thead><tr><th>Series</th><th>Shown as</th><th>Last survey data</th></tr></thead><tbody>' +
+      Object.keys(names).map(k => `<tr><td>${names[k]}</td><td>${M.last_obs_note[k].split(';')[0]}</td><td>${qlab(M.last_obs[k])}</td></tr>`).join('') + '</tbody>';
+    document.getElementById('track').innerHTML = '<thead><tr><th>Group share</th><th>Waves</th><th>Error (pt)</th><th>Coverage</th><th>Skill vs trend</th><th>Skill vs last wave</th></tr></thead><tbody>' +
+      D.track.map(r => `<tr><td>${r.measure}, ${r.group.toLowerCase()}</td><td>${r.waves}</td><td>${fmt(r.rmse, 2)}</td><td>${r.cover}%</td><td>${fmt(r.skill_trend, 2)}</td><td>${fmt(r.skill_last, 2)}</td></tr>`).join('') + '</tbody>';
+  }
+
+  function renderAll() { renderTiles(); renderHeat(); renderPanels(); renderEight(); renderHD(); renderFevd(); renderRel(); }
+  renderAll();
+  document.querySelectorAll('#range button').forEach(b => b.onclick = () => {
+    from = b.dataset.from; document.querySelectorAll('#range button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderPanels(); renderHD();
+  });
+  document.getElementById('showall').onclick = () => { showAll = !showAll; renderPanels(); };
+  document.querySelectorAll('.blocks a[data-tab]').forEach(a => a.addEventListener('click', () => { tab = a.dataset.tab; renderPanels(); }));
+  const tbtn = document.getElementById('theme'), isLight = () => document.documentElement.getAttribute('data-theme') === 'light';
+  const tlabel = () => { tbtn.textContent = isLight() ? 'Dark mode' : 'Light mode'; }; tlabel();
+  tbtn.onclick = () => { const l = !isLight(); if (l) document.documentElement.setAttribute('data-theme', 'light'); else document.documentElement.removeAttribute('data-theme');
+    try { localStorage.setItem('dd-theme', l ? 'light' : 'dark'); } catch (e) {} tlabel(); renderAll(); };
+})();
+</script>
+</body>
+</html>
