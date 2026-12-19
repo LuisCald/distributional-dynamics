@@ -1062,9 +1062,9 @@ footer .footer-bottom .brand {
     <a href="#overview" class="brand">Distributional Dynamics</a>
     <div class="links">
       <a href="#updates">Updates</a>
+      <a href="#explorer">Explore</a>
       <a href="#data">Data</a>
       <a href="#faq">FAQ</a>
-      <a href="#explorer">Explore</a>
       <a href="#methodology">Methodology</a>
       <a href="#code">Code</a>
       <a href="#citation">Cite</a>
@@ -1155,6 +1155,114 @@ items = CSV.read(Downloads.download(url * <span class="code-string">"items/dd_it
     </ul>
   </div>
 </section>
+<hr class="section-divider">
+
+<!-- DISTRIBUTION EXPLORER -->
+<section id="explorer">
+  <div class="container-wide">
+    <div class="section-label">Explore the Data</div>
+    <h2>Inequality, quarter by quarter</h2>
+    <p class="prose" style="max-width:var(--max-w)">Explore the synthetic distributional data across consumption, income, and wealth. Select a variable and metric, and show deciles or the bottom 50 / next 40 / top 10. Gray bands indicate NBER recession periods.</p>
+
+    <div class="explorer-wrapper">
+      <div class="explorer-tabs">
+        <button class="explorer-tab active" onclick="switchExplorerTab('univariate')">One variable</button>
+        <button class="explorer-tab" onclick="switchExplorerTab('bivariate')">Joint distribution</button>
+      </div>
+
+      <div id="panel-univariate" class="explorer-panel active">
+        <div class="explorer-controls">
+          <fieldset class="control-group">
+            <legend>Variable</legend>
+            <div class="checkbox-group">
+              <label class="decile-toggle"><input type="radio" name="var" value="income" checked> Income</label>
+              <label class="decile-toggle"><input type="radio" name="var" value="consum"> Consumption</label>
+              <label class="decile-toggle"><input type="radio" name="var" value="wealth"> Wealth</label>
+            </div>
+          </fieldset>
+          <fieldset class="control-group">
+            <legend>Metric</legend>
+            <div class="checkbox-group">
+              <label class="decile-toggle"><input type="radio" name="metric" value="shares" checked> Shares</label>
+              <label class="decile-toggle"><input type="radio" name="metric" value="quantiles"> Means</label>
+              <label class="decile-toggle"><input type="radio" name="metric" value="levels"> Totals</label>
+            </div>
+          </fieldset>
+          <fieldset class="control-group">
+            <legend>Groups</legend>
+            <div class="checkbox-group">
+              <label class="decile-toggle"><input type="radio" name="grouping" value="deciles" checked> Deciles</label>
+              <label class="decile-toggle"><input type="radio" name="grouping" value="groups"> Bottom 50 / next 40 / top 10</label>
+            </div>
+          </fieldset>
+          <fieldset class="control-group">
+            <legend>Show</legend>
+            <div class="decile-toggles" id="decileToggles"></div>
+          </fieldset>
+          <div class="toggle-stack">
+            <label class="log-toggle">
+              <input type="checkbox" id="bandToggle"> 95% band
+            </label>
+            <label class="log-toggle">
+              <input type="checkbox" id="asinhScale"> Compress scale (IHS)
+            </label>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="explorerChart" role="img" aria-label="Line chart of the selected distribution series over time"></canvas>
+        </div>
+        <div class="range-slider" id="rangeSlider">
+          <div class="range-slider-label">Year range</div>
+          <div class="slider-track" id="sliderTrack">
+            <div class="slider-selection" id="sliderSelection"></div>
+            <div class="slider-handle" id="handleLeft" role="slider" tabindex="0" aria-label="Start of year range"></div>
+            <div class="slider-handle" id="handleRight" role="slider" tabindex="0" aria-label="End of year range"></div>
+          </div>
+          <div class="slider-year-labels" id="sliderYearLabels"></div>
+          <div class="range-slider-hint">Drag handles or use arrow keys to zoom &middot; double-click to reset</div>
+        </div>
+        <div class="chart-export">
+          <button type="button" class="copy-btn" id="dlPng">Download PNG</button>
+          <button type="button" class="copy-btn" id="dlCsv">Download CSV</button>
+        </div>
+        <p class="chart-note">Source: Bayer, Calderon &amp; Kuhn (2026), PSID view. Decile groups D1 (bottom 10%) to D10 (top 10%); totals in trillions, means per household, both in 2019Q4 USD (CPI-U). Wealth starts in 1984 (PSID), consumption in 1999. The 95% band covers parameter and factor uncertainty (200 posterior draws).</p>
+      </div>
+
+      <div id="panel-bivariate" class="explorer-panel">
+        <div class="bivar-controls">
+          <fieldset class="control-group">
+            <legend>Joint distribution</legend>
+            <div class="bivar-pair-group">
+              <label class="bivar-pair-label"><input type="radio" name="bivarPair" value="ci" checked> C &times; I</label>
+              <label class="bivar-pair-label"><input type="radio" name="bivarPair" value="cw"> C &times; W</label>
+              <label class="bivar-pair-label"><input type="radio" name="bivarPair" value="iw"> I &times; W</label>
+            </div>
+          </fieldset>
+          <div class="bivar-playback">
+            <button type="button" class="bivar-play-btn" id="bivarPlayBtn" title="Play/Pause" aria-label="Play">&#9654;</button>
+            <button type="button" class="bivar-play-btn" id="bivarResetBtn" title="Reset view" aria-label="Reset view">&#8634;</button>
+            <input type="range" class="speed-slider" id="bivarSpeed" min="1" max="10" value="4" aria-label="Animation speed (frames per second)">
+            <span class="speed-label" id="bivarSpeedLabel">4 fps</span>
+          </div>
+          <span class="bivar-quarter-label" id="bivarQuarterLabel">1999-Q2</span>
+        </div>
+        <div class="bivar-axis-labels" id="bivarAxisLabels"><span>X-axis: Income</span><span>Y-axis: Consumption</span><span>Z-axis: Pop. Share</span></div>
+        <div class="bivar-chart-area">
+          <div id="bivarPlot"></div>
+        </div>
+        <div class="bivar-scrubber" id="bivarScrubber">
+          <div class="bivar-scrubber-label">Quarter</div>
+          <div class="slider-track" id="bivarScrubberTrack">
+            <div class="bivar-scrubber-thumb" id="bivarScrubberThumb" role="slider" tabindex="0" aria-label="Quarter"></div>
+          </div>
+          <div class="slider-year-labels" id="bivarYearLabels"></div>
+        </div>
+        <p class="chart-note">Source: Bayer, Calderon &amp; Kuhn (2026). Share of households in each pair of deciles. I &times; W: SCF view, 1962&ndash;2024; C &times; I and C &times; W: PSID view, 1999&ndash;2024.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <hr class="section-divider">
 
 <!-- DATA & REPLICATION -->
@@ -1366,114 +1474,6 @@ items = CSV.read(Downloads.download(url * <span class="code-string">"items/dd_it
         <p class="eq-desc">Open an issue on GitHub or write to us.</p>
         <div class="dl-row"><a class="btn btn-outline btn-xs" href="https://github.com/LuisCald/DD_data/issues" target="_blank" rel="noopener">GitHub issues</a><a class="btn btn-outline btn-xs" href="mailto:luis.calderon@uni-bonn.de">Email</a></div>
       </details>
-    </div>
-  </div>
-</section>
-
-<hr class="section-divider">
-
-<!-- DISTRIBUTION EXPLORER -->
-<section id="explorer">
-  <div class="container-wide">
-    <div class="section-label">Explore the Data</div>
-    <h2>Inequality, quarter by quarter</h2>
-    <p class="prose" style="max-width:var(--max-w)">Explore the synthetic distributional data across consumption, income, and wealth. Select a variable and metric, and show deciles or the bottom 50 / next 40 / top 10. Gray bands indicate NBER recession periods.</p>
-
-    <div class="explorer-wrapper">
-      <div class="explorer-tabs">
-        <button class="explorer-tab active" onclick="switchExplorerTab('univariate')">One variable</button>
-        <button class="explorer-tab" onclick="switchExplorerTab('bivariate')">Joint distribution</button>
-      </div>
-
-      <div id="panel-univariate" class="explorer-panel active">
-        <div class="explorer-controls">
-          <fieldset class="control-group">
-            <legend>Variable</legend>
-            <div class="checkbox-group">
-              <label class="decile-toggle"><input type="radio" name="var" value="income" checked> Income</label>
-              <label class="decile-toggle"><input type="radio" name="var" value="consum"> Consumption</label>
-              <label class="decile-toggle"><input type="radio" name="var" value="wealth"> Wealth</label>
-            </div>
-          </fieldset>
-          <fieldset class="control-group">
-            <legend>Metric</legend>
-            <div class="checkbox-group">
-              <label class="decile-toggle"><input type="radio" name="metric" value="shares" checked> Shares</label>
-              <label class="decile-toggle"><input type="radio" name="metric" value="quantiles"> Means</label>
-              <label class="decile-toggle"><input type="radio" name="metric" value="levels"> Totals</label>
-            </div>
-          </fieldset>
-          <fieldset class="control-group">
-            <legend>Groups</legend>
-            <div class="checkbox-group">
-              <label class="decile-toggle"><input type="radio" name="grouping" value="deciles" checked> Deciles</label>
-              <label class="decile-toggle"><input type="radio" name="grouping" value="groups"> Bottom 50 / next 40 / top 10</label>
-            </div>
-          </fieldset>
-          <fieldset class="control-group">
-            <legend>Show</legend>
-            <div class="decile-toggles" id="decileToggles"></div>
-          </fieldset>
-          <div class="toggle-stack">
-            <label class="log-toggle">
-              <input type="checkbox" id="bandToggle"> 95% band
-            </label>
-            <label class="log-toggle">
-              <input type="checkbox" id="asinhScale"> Compress scale (IHS)
-            </label>
-          </div>
-        </div>
-        <div class="chart-container">
-          <canvas id="explorerChart" role="img" aria-label="Line chart of the selected distribution series over time"></canvas>
-        </div>
-        <div class="range-slider" id="rangeSlider">
-          <div class="range-slider-label">Year range</div>
-          <div class="slider-track" id="sliderTrack">
-            <div class="slider-selection" id="sliderSelection"></div>
-            <div class="slider-handle" id="handleLeft" role="slider" tabindex="0" aria-label="Start of year range"></div>
-            <div class="slider-handle" id="handleRight" role="slider" tabindex="0" aria-label="End of year range"></div>
-          </div>
-          <div class="slider-year-labels" id="sliderYearLabels"></div>
-          <div class="range-slider-hint">Drag handles or use arrow keys to zoom &middot; double-click to reset</div>
-        </div>
-        <div class="chart-export">
-          <button type="button" class="copy-btn" id="dlPng">Download PNG</button>
-          <button type="button" class="copy-btn" id="dlCsv">Download CSV</button>
-        </div>
-        <p class="chart-note">Source: Bayer, Calderon &amp; Kuhn (2026), PSID view. Decile groups D1 (bottom 10%) to D10 (top 10%); totals in trillions, means per household, both in 2019Q4 USD (CPI-U). Wealth starts in 1984 (PSID), consumption in 1999. The 95% band covers parameter and factor uncertainty (200 posterior draws).</p>
-      </div>
-
-      <div id="panel-bivariate" class="explorer-panel">
-        <div class="bivar-controls">
-          <fieldset class="control-group">
-            <legend>Joint distribution</legend>
-            <div class="bivar-pair-group">
-              <label class="bivar-pair-label"><input type="radio" name="bivarPair" value="ci" checked> C &times; I</label>
-              <label class="bivar-pair-label"><input type="radio" name="bivarPair" value="cw"> C &times; W</label>
-              <label class="bivar-pair-label"><input type="radio" name="bivarPair" value="iw"> I &times; W</label>
-            </div>
-          </fieldset>
-          <div class="bivar-playback">
-            <button type="button" class="bivar-play-btn" id="bivarPlayBtn" title="Play/Pause" aria-label="Play">&#9654;</button>
-            <button type="button" class="bivar-play-btn" id="bivarResetBtn" title="Reset view" aria-label="Reset view">&#8634;</button>
-            <input type="range" class="speed-slider" id="bivarSpeed" min="1" max="10" value="4" aria-label="Animation speed (frames per second)">
-            <span class="speed-label" id="bivarSpeedLabel">4 fps</span>
-          </div>
-          <span class="bivar-quarter-label" id="bivarQuarterLabel">1999-Q2</span>
-        </div>
-        <div class="bivar-axis-labels" id="bivarAxisLabels"><span>X-axis: Income</span><span>Y-axis: Consumption</span><span>Z-axis: Pop. Share</span></div>
-        <div class="bivar-chart-area">
-          <div id="bivarPlot"></div>
-        </div>
-        <div class="bivar-scrubber" id="bivarScrubber">
-          <div class="bivar-scrubber-label">Quarter</div>
-          <div class="slider-track" id="bivarScrubberTrack">
-            <div class="bivar-scrubber-thumb" id="bivarScrubberThumb" role="slider" tabindex="0" aria-label="Quarter"></div>
-          </div>
-          <div class="slider-year-labels" id="bivarYearLabels"></div>
-        </div>
-        <p class="chart-note">Source: Bayer, Calderon &amp; Kuhn (2026). Share of households in each pair of deciles. I &times; W: SCF view, 1962&ndash;2024; C &times; I and C &times; W: PSID view, 1999&ndash;2024.</p>
-      </div>
     </div>
   </div>
 </section>
