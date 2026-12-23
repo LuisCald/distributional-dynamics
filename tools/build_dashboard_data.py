@@ -480,6 +480,123 @@ def main():
     else:
         print("no buffer-share table at", hp)
 
+    # ── balance sheets: separate estimations of the model with one balance-sheet item in place of a measure ───────
+    # (folders next to the baseline run, same data vintage and settings). Every statistic is a sum over the plain
+    # cells of the SCF view (liquid buffers: PSID view, the SCF has no consumption). Stocks: next 40% and top 10% only.
+    base_dir, base_name = os.path.split(os.path.normpath(a.run))
+    suffix = base_name[base_name.index(" data"):]
+
+    def item_dir(word):
+        import glob
+        hits = glob.glob(os.path.join(base_dir, f"* {word}{suffix}", "from_mcmc", "data"))
+        return hits[0] if len(hits) == 1 else None
+
+    def item_cells(folder, sv, kind):
+        m_ = pd.read_csv(os.path.join(folder, f"{sv}_micro_data_{kind}A non-diag_.csv"))
+        m_ = m_[m_.time.isin(T)].copy()
+        m_["cop_share"] = m_.cop_share.fillna(0.0)     # SCF view of a run with consumption: only the 10x10 cells of the two observed measures carry mass
+        out_ = {t_: g_.sort_values("grid_point") for t_, g_ in m_.groupby("time")}
+        assert all(t_ in out_ and len(out_[t_]) == 1000 and abs(out_[t_].cop_share.sum() - 1) < 1e-4 for t_ in T), \
+            f"{folder}: {sv} cells do not cover every quarter"
+        return out_
+
+    def item_stat(folder, sv, fn):
+        """fn(cells of one quarter) -> number; returns the statistic from levels and from the model part."""
+        res = []
+        for kind in ("", "detrended_"):
+            C_ = item_cells(folder, sv, kind)
+            res.append(np.array([fn(C_[t_]) for t_ in T], float))
+        assert np.isfinite(res[0]).all() and np.isfinite(res[1]).all(), f"{folder}: gaps in a balance-sheet statistic"
+        return res
+
+    def pos(g_, col):                    # debts and assets cannot be negative. Cells at the bottom of an item's own
+        x = g_[col].to_numpy(float)      # ranking can lie a little below zero; they are set to zero, and the build
+        neg = -(g_.cop_share.to_numpy(float) * np.minimum(x, 0)).sum()          # stops if that part is not negligible
+        assert neg < 1e-2 * (g_.cop_share.to_numpy(float) * np.maximum(x, 0)).sum(), f"{col}: negative cells are not negligible"
+        return np.clip(x, 0, None)
+
+    def grp_mean(col, rank, ix):
+        def f(g_):
+            s_ = g_[rank + "grid"].isin(list(ix)).to_numpy()
+            w_ = g_.cop_share.to_numpy(float)
+            return (w_ * pos(g_, col))[s_].sum() / w_[s_].sum() / 1000
+        return f
+
+    def grp_ratio(num, den, rank, ix):
+        def f(g_):
+            s_ = g_[rank + "grid"].isin(list(ix)).to_numpy()
+            w_ = g_.cop_share.to_numpy(float)
+            return 100 * (w_ * pos(g_, num))[s_].sum() / (w_ * g_[den].to_numpy(float))[s_].sum()
+        return f
+
+    lw = LAST_OBS["wealth"]
+    SCFV = " As the Survey of Consumer Finances would measure it; its last wave is 2025."
+
+    def bal_panel(pid, word, sv, lo, title, unit, lines, note, decimals=1, short=None):
+        folder = item_dir(word)
+        if folder is None:
+            print(f"balance sheets: no run folder for '{word}', panel {pid} left out")
+            return
+        ks = []
+        for key, label, grp, fn in lines:
+            RL[key], RD[key] = item_stat(folder, sv, fn)
+            ks.append(add(key, label, lo, grp, 2))
+        panel(pid, "balance", title, unit, ks, note, decimals=decimals, heat=False, short=short)
+
+    WG = [(g, GLAB[g] + " of net worth", ix) for g, ix in GROUPS.items()]
+    YG = [(g, GLAB[g] + " of income", ix) for g, ix in GROUPS.items()]
+    bal_panel("bal_mort_y", "hdebt economy", "SCF", lw, "Mortgage debt relative to income, by income group", "% of annual income",
+              [(f"bal_mort_y_{g}", lab, g, grp_ratio("hdebt", "income", "income", ix)) for g, lab, ix in YG],
+              "Mortgage debt of an income group divided by its annual income before taxes." + SCFV, short="Mortgages to income")
+    bal_panel("bal_cc_y", "pdebt economy", "SCF", lw, "Consumer credit relative to income, by income group", "% of annual income",
+              [(f"bal_cc_y_{g}", lab, g, grp_ratio("pdebt", "income", "income", ix)) for g, lab, ix in YG],
+              "Non-housing debt (credit cards, car loans, student loans and other consumer credit) of an income group "
+              "divided by its annual income before taxes." + SCFV, short="Consumer credit to income")
+    AG = [(g, GLAB[g] + " of total assets", ix) for g, ix in GROUPS.items()]
+    bal_panel("bal_lev", "consum_totassets_totdebt pis", "SCF", lw, "Debt relative to assets, by size of the balance sheet", "% of total assets",
+              [(f"bal_lev_{g}", lab, g, grp_ratio("totdebt", "totassets", "totassets", ix)) for g, lab, ix in AG],
+              "Total debt of a group divided by its total assets (without pensions), households ranked by total assets." + SCFV, short="Debt to assets")
+    bal_panel("bal_re", "real_estate economy", "SCF", lw, "Real estate per household, by net worth group", "thousand 2019 dollars",
+              [(f"bal_re_{g}", lab, g, grp_mean("real_estate", "wealth", ix)) for g, lab, ix in WG],
+              "Average value of real estate held, before subtracting mortgages." + SCFV, short="Real estate")
+    bal_panel("bal_mort", "hdebt economy", "SCF", lw, "Mortgage debt per household, by net worth group", "thousand 2019 dollars",
+              [(f"bal_mort_{g}", lab, g, grp_mean("hdebt", "wealth", ix)) for g, lab, ix in WG],
+              "Average mortgage debt." + SCFV, short="Mortgages")
+    bal_panel("bal_pension", "pension economy", "SCF", lw, "Pension wealth per household, by net worth group", "thousand 2019 dollars",
+              [(f"bal_pension_{g}", lab, g, grp_mean("pension", "wealth", ix)) for g, lab, ix in WG],
+              "Average pension wealth." + SCFV, short="Pensions")
+    bal_panel("bal_stocks", "stocks economy pis", "SCF", lw, "Stocks per household, next 40% and top 10% of net worth", "thousand 2019 dollars",
+              [(f"bal_stocks_{g}", lab, g, grp_mean("stocks", "wealth", ix)) for g, lab, ix in WG if g != "bottom50"],
+              "Average value of stocks and mutual funds held directly. The bottom half holds too little for a reliable "
+              "estimate and is not shown." + SCFV, short="Stocks")
+
+    def thin_liq(months):                # share of households whose liquid assets cover less than `months` of their consumption
+        def f(g_):
+            w_ = g_.cop_share.to_numpy(float)
+            return 100 * w_[pos(g_, "grossliq") < months * g_["consum"].to_numpy(float) / 12].sum() / w_.sum()
+        return f
+    bal_panel("bal_liq", "consum_debt_grossliq pis", "PSID", LAST_OBS_PSID, "Households with thin liquid buffers", "% of households",
+              [("bal_liq_1m", "Liquid assets below one month of consumption", None, thin_liq(1)),
+               ("bal_liq_3m", "Below three months of consumption", None, thin_liq(3))],
+              "Share of households whose liquid assets (deposits, savings bonds, stocks and mutual funds) cover less "
+              "than one or three months of their own consumption. Counted over the cells of the joint distribution, so "
+              "the lines move in small steps. As the Panel Study of Income Dynamics would measure it (the SCF has no "
+              "consumption); its last wave is 2023.", short="Thin liquid buffers")
+    nd = []
+    for key, word, part, label in (("bal_nodebt_cc", "consum_debt_grossliq pis", "debt", "No consumer credit"),
+                                   ("bal_nodebt_mort", "consum_grossliq_mortdebt pis", "mortdebt", "No mortgage on the main residence")):
+        folder = item_dir(word)
+        if folder is None:
+            continue
+        for kind, R_ in (("", RL), ("detrended_", RD)):
+            z = pd.read_csv(os.path.join(folder, f"SCF_participation_{part}_{kind}A non-diag_.csv")).set_index("time").share_zero.reindex(T)
+            assert z.notna().all(), f"share without {part}: gaps"
+            R_[key] = 100 * z.to_numpy(float)
+        nd.append(add(key, label, lw, None, 2))
+    if nd:
+        panel("bal_nodebt", "balance", "Households without debt", "% of households", nd,
+              "Share of households with no debt of the given kind." + SCFV, heat=False, short="No debt")
+
     # historical decomposition of the cyclical part of group shares (hd_paths.csv from hd_tables.jl on the cluster:
     # per quarter and factor, the part of the smoothed factor due to aggregate and to distributional shocks).
     # The model part of a share is linear in the factors and three lags to a very good approximation (checked: R2 > 0.999),

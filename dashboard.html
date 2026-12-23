@@ -319,7 +319,9 @@ footer { margin: 50px 0 40px; font-size: 13px; color: var(--muted); }
 
 <section id="balance">
   <h2>Household inequality: balance sheets</h2>
-  <div class="box">Debt relative to assets and to income, liquid buffers measured in months of consumption, and holdings of real estate, mortgages, consumer credit, pensions and stocks by group are being re-estimated on data through 2026Q2 and will be added here.</div>
+  <p class="sub">Debt relative to income and to assets, liquid buffers, and what households hold, by group. Each chart comes from a separate estimation of the model with that balance-sheet item in it, on the same data and settings as the rest of the page. Lines and shading read as in the plots above, and the date range chosen there applies here too.</p>
+  <div class="box" id="balwait" hidden>The balance-sheet estimates for this vintage are being computed and will appear here.</div>
+  <div class="grid" id="bstage"></div>
 </section>
 
 <section id="types">
@@ -653,10 +655,19 @@ footer { margin: 50px 0 40px; font-size: 13px; color: var(--muted); }
       D.track.map(r => `<tr><td>${r.measure}, ${r.group.toLowerCase()}</td><td>${r.waves}</td><td>${fmt(r.rmse, 2)}</td><td>${r.cover}%</td><td>${fmt(r.skill_trend, 2)}</td><td>${fmt(r.skill_last, 2)}</td></tr>`).join('') + '</tbody>';
   }
 
-  function renderAll() { renderTiles(); renderHeat(); renderPanels(); renderEight(); renderHD(); renderFevd(); renderRel(); }
+  // balance sheets: all panels of the section, same cards as the plots above
+  const bcharts = [];
+  function renderBalance() {
+    bcharts.forEach(c => c.destroy()); bcharts.length = 0;
+    const ps = D.panels.filter(x => x.section === 'balance'), st = document.getElementById('bstage');
+    document.getElementById('balwait').hidden = ps.length > 0; st.innerHTML = '';
+    for (const p of ps) { const c = card(p, false); st.appendChild(c); bcharts.push(makeChart(p, c.querySelector('canvas'))); }
+  }
+
+  function renderAll() { renderTiles(); renderHeat(); renderPanels(); renderBalance(); renderEight(); renderHD(); renderFevd(); renderRel(); }
   renderAll();
   document.querySelectorAll('#range button').forEach(b => b.onclick = () => {
-    from = b.dataset.from; document.querySelectorAll('#range button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderPanels(); renderHD();
+    from = b.dataset.from; document.querySelectorAll('#range button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderPanels(); renderBalance(); renderHD();
   });
   document.getElementById('showall').onclick = () => { showAll = !showAll; renderPanels(); };
   document.querySelectorAll('.blocks a[data-tab]').forEach(a => a.addEventListener('click', () => { tab = a.dataset.tab; renderPanels(); }));
